@@ -1,8 +1,10 @@
 """Interactive menu (shown when ctfkit is run with no subcommand)."""
 import os
 
+from .autopwn import cmd_auto
 from .elf import HAVE_PWNTOOLS, load_binary
 from .heap import cmd_heap
+from .misc import cmd_flag
 from .libc import cmd_libc
 from .libcid import cmd_libcid
 from .offset import cmd_offset
@@ -35,6 +37,8 @@ def tui():
     while True:
         print(f"""
 {C.BOLD}Choose an action for {C.CY}{binpath}{C.RST}{C.BOLD}:{C.RST}
+  {C.G}a{C.RST}) Autopwn (one-shot: ret2win / system / rop)
+  {C.G}f{C.RST}) Flag hunt (pull flag{{...}} from the file)
   {C.G}1{C.RST}) Full triage (checksec, imports, strings, win funcs, vuln guess)
   {C.G}2{C.RST}) Generate pwntools exploit skeleton
   {C.G}3{C.RST}) ROP gadgets + /bin/sh
@@ -50,7 +54,13 @@ def tui():
   {C.G}q{C.RST}) Quit
 """)
         choice = input(f"{C.BOLD}> {C.RST}").strip().lower()
-        if choice == "1":
+        if choice == "a":
+            rem = input("  remote host:port (blank = local): ").strip() or None
+            cmd_auto(binpath, remote=rem)
+        elif choice == "f":
+            fmt = input("  flag format/prefix (optional): ").strip() or None
+            cmd_flag(binpath, fmt=fmt)
+        elif choice == "1":
             cmd_triage(binpath)
         elif choice == "2":
             out = input("  output file [exploit.py]: ").strip() or "exploit.py"

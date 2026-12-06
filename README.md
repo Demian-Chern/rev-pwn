@@ -26,6 +26,8 @@
 
 | Команда | Что делает |
 |---|---|
+| `auto <bin>` | **автопвн в один вызов**: сам выбирает ret2win/system/rop, находит оффсет, запускает (локально/`--remote`), забирает флаг |
+| `flag <file>` | выдрать `flag{...}` из любого файла (strings + формат), file-type по magic |
 | `triage <bin>` | полный разбор ELF + вектор атаки; **понимает и Windows PE (.exe)** |
 | `pwn <bin>` | скелет эксплойта (BOF / ret2win / ret2libc / fmtstr); `--auto-offset`, `--libc`, `--libc-leak` |
 | `offset <bin>` | авто-поиск оффсета переполнения (свой cyclic + gdb) |
@@ -42,6 +44,14 @@
 | *(без аргументов)* | интерактивное меню (TUI) |
 
 ## Что делает
+
+- **auto** — автопвн «изи» тасков в один вызов: триажит бинарь, выбирает стратегию
+  (`ret2win` / `ret2system` / авто-ROP `execve`), сам находит оффсет (cyclic+gdb),
+  строит пейлоад и запускает локально или по `--remote host:port`, затем ищет флаг
+  в выводе. `ret2libc` (нужен leak+libc) не стреляет вслепую, а генерит готовый
+  скелет. Без pwntools — тоже отдаёт скелет.
+- **flag** — вытащить `flag{...}` (или `--format picoCTF`) из любого файла: strings
+  + регэкс + определение типа по magic-байтам. Работает на ELF, PE, образах, дампах.
 
 - **triage** — за один запуск: тип файла, `checksec` (RELRO/Canary/NX/PIE),
   опасные импорты (`gets`, `system`, `printf`, `malloc`/`free`…), поиск
@@ -96,6 +106,8 @@ ctfkit/
   shell.py        обёртки над readelf/objdump/nm
   elf.py          загрузка ELF, символы, таблицы эвристик, pwntools-детект
   checksec.py     митигации (+ тихий вариант для кодогенерации)
+  autopwn.py      автопвн-оркестратор (ret2win/system/rop) + команда auto
+  misc.py         flag-экстрактор + определение типа файла
   triage.py       анализ ELF + команда triage (детект формата)
   pe.py           разбор Windows PE (.exe) + PE-checksec
   rop.py          ROP-гаджеты, GOT/PLT + команда rop
@@ -161,6 +173,15 @@ pip install ROPgadget ropper  # опционально, rop без pwntools
 
 ## Примеры
 
+```bash
+ctfkit auto ./chall             # автопвн в один вызов (ret2win/system/rop)
+```
+```bash
+ctfkit auto ./chall --remote ctf.io:1337   # автопвн удалённого сервиса
+```
+```bash
+ctfkit flag ./dump.bin          # выдрать flag{...} из любого файла
+```
 ```bash
 ctfkit triage ./chall           # ELF — после pip install работает из любой папки
 ```

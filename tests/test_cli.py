@@ -6,6 +6,8 @@ from ctfkit.cli import build_parser, main
 
 
 @pytest.mark.parametrize("argv,cmd", [
+    (["auto", "b"], "auto"),
+    (["flag", "b"], "flag"),
     (["triage", "b"], "triage"),
     (["pwn", "b"], "pwn"),
     (["offset", "b"], "offset"),

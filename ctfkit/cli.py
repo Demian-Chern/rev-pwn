@@ -5,7 +5,9 @@ import sys
 import textwrap
 
 from . import __version__
+from .autopwn import cmd_auto
 from .heap import cmd_heap
+from .misc import cmd_flag
 from .libc import cmd_libc
 from .libcid import cmd_libcid
 from .offset import cmd_offset
@@ -29,6 +31,9 @@ def build_parser():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=textwrap.dedent("""\
             examples:
+              ctfkit auto ./chall                     # one-shot autopwn
+              ctfkit auto ./chall --remote host:1337   # autopwn a remote
+              ctfkit flag ./dump.bin                   # pull flag{...} from any file
               ctfkit triage ./chall
               ctfkit pwn ./chall -o exploit.py --host ctf.io --port 1337
               ctfkit pwn ./chall --auto-offset        # run it, bake OFFSET in
@@ -50,6 +55,19 @@ def build_parser():
     p.add_argument("--version", action="version",
                    version=f"ctfkit {__version__}")
     sub = p.add_subparsers(dest="cmd")
+
+    sp = sub.add_parser("auto", help="one-shot autopwn (ret2win/system/rop; ret2libc scaffolds)")
+    sp.add_argument("binary")
+    sp.add_argument("--remote", default=None, metavar="HOST:PORT",
+                    help="exploit a remote service instead of a local process")
+    sp.add_argument("--libc", default=None, help="libc to reference for ret2libc")
+    sp.add_argument("--off-len", type=int, default=200,
+                    help="cyclic length for auto offset finding (default 200)")
+
+    sp = sub.add_parser("flag", help="pull flag{...} strings out of any file")
+    sp.add_argument("binary")
+    sp.add_argument("--format", default=None, dest="fmt",
+                    help="flag prefix to prioritize, e.g. picoCTF")
 
     sp = sub.add_parser("triage", help="full RE triage of a binary")
     sp.add_argument("binary")
@@ -167,7 +185,7 @@ def main(argv=None):
 
     # commands that take a filesystem path as their positional argument
     if args.cmd in ("triage", "pwn", "offset", "rop", "libc", "heap", "solve",
-                    "patchelf", "seccomp"):
+                    "patchelf", "seccomp", "auto", "flag"):
         target = args.binary
     elif args.cmd == "onegadget":
         target = args.libc
@@ -177,7 +195,12 @@ def main(argv=None):
         bad(f"file not found: {target}")
         return 1
     try:
-        if args.cmd == "triage":
+        if args.cmd == "auto":
+            cmd_auto(args.binary, remote=args.remote, libc=args.libc,
+                     off_len=args.off_len)
+        elif args.cmd == "flag":
+            cmd_flag(args.binary, fmt=args.fmt)
+        elif args.cmd == "triage":
             cmd_triage(args.binary)
         elif args.cmd == "pwn":
             cmd_pwn(args.binary, args.out, args.host, args.port,
