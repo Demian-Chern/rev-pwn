@@ -56,7 +56,8 @@ def tui():
         choice = input(f"{C.BOLD}> {C.RST}").strip().lower()
         if choice == "a":
             rem = input("  remote host:port (blank = local): ").strip() or None
-            cmd_auto(binpath, remote=rem)
+            aft = input("  wait-for prompt before sending (optional): ").strip() or None
+            cmd_auto(binpath, remote=rem, after=aft)
         elif choice == "f":
             fmt = input("  flag format/prefix (optional): ").strip() or None
             cmd_flag(binpath, fmt=fmt)

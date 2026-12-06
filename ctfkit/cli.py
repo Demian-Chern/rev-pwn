@@ -63,6 +63,8 @@ def build_parser():
     sp.add_argument("--libc", default=None, help="libc to reference for ret2libc")
     sp.add_argument("--off-len", type=int, default=200,
                     help="cyclic length for auto offset finding (default 200)")
+    sp.add_argument("--after", default=None, metavar="PROMPT",
+                    help="wait for this prompt, then send (for menu/prompt targets)")
 
     sp = sub.add_parser("flag", help="pull flag{...} strings out of any file")
     sp.add_argument("binary")
@@ -197,7 +199,7 @@ def main(argv=None):
     try:
         if args.cmd == "auto":
             cmd_auto(args.binary, remote=args.remote, libc=args.libc,
-                     off_len=args.off_len)
+                     off_len=args.off_len, after=args.after)
         elif args.cmd == "flag":
             cmd_flag(args.binary, fmt=args.fmt)
         elif args.cmd == "triage":

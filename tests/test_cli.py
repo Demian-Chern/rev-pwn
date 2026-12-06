@@ -55,6 +55,13 @@ def test_pwn_libc_leak_flag():
     assert ns.libc_leak == ["puts=0x340", "printf=0xf90"]
 
 
+def test_auto_flags_parse():
+    ns = build_parser().parse_args(
+        ["auto", "b", "--remote", "h:1337", "--after", "Name: ", "--off-len", "300"])
+    assert ns.cmd == "auto"
+    assert ns.remote == "h:1337" and ns.after == "Name: " and ns.off_len == 300
+
+
 def test_shellcode_flags_parse():
     ns = build_parser().parse_args(
         ["shellcode", "orw", "--arg", "flag.txt", "--arch", "i386"])
