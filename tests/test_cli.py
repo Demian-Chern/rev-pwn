@@ -10,6 +10,7 @@ from ctfkit.cli import build_parser, main
     (["flag", "b"], "flag"),
     (["decompile", "b"], "decompile"),
     (["funcs", "b"], "funcs"),
+    (["xref", "b"], "xref"),
     (["triage", "b"], "triage"),
     (["pwn", "b"], "pwn"),
     (["offset", "b"], "offset"),

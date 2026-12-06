@@ -30,6 +30,7 @@
 | `flag <file>` | выдрать `flag{...}` из любого файла (strings + формат), file-type по magic |
 | `decompile <bin>` | псевдо-C функции (radare2/objdump); `--auto` сам находит ключевую функцию |
 | `funcs <bin>` | список функций с пометкой интересных (check/win/flag/...) |
+| `xref <bin> [str]` | какая функция ссылается на строку — вытаскивает константы-пароли |
 | `triage <bin>` | полный разбор ELF + вектор атаки; **понимает и Windows PE (.exe)** |
 | `pwn <bin>` | скелет эксплойта (BOF / ret2win / ret2libc / fmtstr); `--auto-offset`, `--libc`, `--libc-leak` |
 | `offset <bin>` | авто-поиск оффсета переполнения (свой cyclic + gdb) |
@@ -60,6 +61,10 @@
   бэкенд (radare2 `pdg`/`pdc`, иначе objdump), детект упаковщика. `funcs` выводит
   список функций и помечает интересные (check/win/flag/decrypt/…), а
   `decompile --auto` сам выбирает ключевую функцию и декомпилит её.
+- **xref** — находит, какая функция ссылается на строку (radare2 `izzj`+`axtj`),
+  и подсвечивает строки, которые дёргает проверочная функция или которые похожи
+  на флаг — часто это и есть пароль из `strcmp(input, "...")`. Без radare2 —
+  фоллбэк на флаг-строки.
 
 - **triage** — за один запуск: тип файла, `checksec` (RELRO/Canary/NX/PIE),
   опасные импорты (`gets`, `system`, `printf`, `malloc`/`free`…), поиск
@@ -115,7 +120,8 @@ ctfkit/
   elf.py          загрузка ELF, символы, таблицы эвристик, pwntools-детект
   checksec.py     митигации (+ тихий вариант для кодогенерации)
   autopwn.py      автопвн-оркестратор (ret2win/system/rop) + команда auto
-  decompile.py    псевдо-C (radare2/objdump) + детект упаковщика
+  decompile.py    псевдо-C (radare2/objdump) + функции + детект упаковщика
+  xref.py         xref к строкам (radare2) + извлечение констант
   misc.py         flag-экстрактор + определение типа файла
   triage.py       анализ ELF + команда triage (детект формата)
   pe.py           разбор Windows PE (.exe) + PE-checksec

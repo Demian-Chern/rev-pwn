@@ -23,6 +23,7 @@ from .triage import cmd_triage
 from .tui import tui
 from .ui import bad
 from .web import cmd_web
+from .xref import cmd_xref
 
 
 def build_parser():
@@ -37,6 +38,7 @@ def build_parser():
               ctfkit flag ./dump.bin                   # pull flag{...} from any file
               ctfkit decompile ./chall --auto          # auto-pick the key function
               ctfkit funcs ./chall                     # list functions (marks interesting)
+              ctfkit xref ./chall                      # strings + which function uses them
               ctfkit triage ./chall
               ctfkit pwn ./chall -o exploit.py --host ctf.io --port 1337
               ctfkit pwn ./chall --auto-offset        # run it, bake OFFSET in
@@ -83,6 +85,11 @@ def build_parser():
 
     sp = sub.add_parser("funcs", help="list functions (marks interesting ones)")
     sp.add_argument("binary")
+
+    sp = sub.add_parser("xref", help="which function uses a string (surfaces constants)")
+    sp.add_argument("binary")
+    sp.add_argument("query", nargs="?", default=None,
+                    help="only strings containing this text (optional)")
 
     sp = sub.add_parser("triage", help="full RE triage of a binary")
     sp.add_argument("binary")
@@ -200,7 +207,8 @@ def main(argv=None):
 
     # commands that take a filesystem path as their positional argument
     if args.cmd in ("triage", "pwn", "offset", "rop", "libc", "heap", "solve",
-                    "patchelf", "seccomp", "auto", "flag", "decompile", "funcs"):
+                    "patchelf", "seccomp", "auto", "flag", "decompile", "funcs",
+                    "xref"):
         target = args.binary
     elif args.cmd == "onegadget":
         target = args.libc
@@ -219,6 +227,8 @@ def main(argv=None):
             cmd_decompile(args.binary, func=args.func, out=args.out, auto=args.auto)
         elif args.cmd == "funcs":
             cmd_funcs(args.binary)
+        elif args.cmd == "xref":
+            cmd_xref(args.binary, query=args.query)
         elif args.cmd == "triage":
             cmd_triage(args.binary)
         elif args.cmd == "pwn":

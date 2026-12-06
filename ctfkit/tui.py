@@ -18,6 +18,7 @@ from .solve import cmd_solve
 from .triage import cmd_triage
 from .ui import BANNER, C, bad, warn
 from .web import cmd_web
+from .xref import cmd_xref
 
 
 def tui():
@@ -41,6 +42,7 @@ def tui():
   {C.G}a{C.RST}) Autopwn (one-shot: ret2win / system / rop)
   {C.G}f{C.RST}) Flag hunt (pull flag{{...}} from the file)
   {C.G}d{C.RST}) Decompile a function (pseudo-C)
+  {C.G}x{C.RST}) String xrefs (who uses which string)
   {C.G}1{C.RST}) Full triage (checksec, imports, strings, win funcs, vuln guess)
   {C.G}2{C.RST}) Generate pwntools exploit skeleton
   {C.G}3{C.RST}) ROP gadgets + /bin/sh
@@ -69,6 +71,9 @@ def tui():
                 cmd_decompile(binpath, auto=True)
             else:
                 cmd_decompile(binpath, func=fn)
+        elif choice == "x":
+            q = input("  string to xref (blank = scan interesting): ").strip() or None
+            cmd_xref(binpath, query=q)
         elif choice == "1":
             cmd_triage(binpath)
         elif choice == "2":
