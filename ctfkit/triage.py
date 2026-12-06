@@ -154,6 +154,12 @@ def cmd_triage(path):
         if ft:
             kv("file(1)", ft[:80])
 
+    from .decompile import detect_packer
+    packer = detect_packer(mini.data)
+    if packer:
+        warn(f"{packer}-packed — unpack before analysis "
+             f"({'upx -d ' + path if packer == 'UPX' else 'see the packer'})")
+
     sec = checksec(pelf, mini)
     local, imported, hits, wins = analyze_functions(pelf, mini)
     interesting_strings(mini)

@@ -6,6 +6,7 @@ import textwrap
 
 from . import __version__
 from .autopwn import cmd_auto
+from .decompile import cmd_decompile
 from .heap import cmd_heap
 from .misc import cmd_flag
 from .libc import cmd_libc
@@ -34,6 +35,7 @@ def build_parser():
               ctfkit auto ./chall                     # one-shot autopwn
               ctfkit auto ./chall --remote host:1337   # autopwn a remote
               ctfkit flag ./dump.bin                   # pull flag{...} from any file
+              ctfkit decompile ./chall --func main     # pseudo-C (radare2/objdump)
               ctfkit triage ./chall
               ctfkit pwn ./chall -o exploit.py --host ctf.io --port 1337
               ctfkit pwn ./chall --auto-offset        # run it, bake OFFSET in
@@ -70,6 +72,11 @@ def build_parser():
     sp.add_argument("binary")
     sp.add_argument("--format", default=None, dest="fmt",
                     help="flag prefix to prioritize, e.g. picoCTF")
+
+    sp = sub.add_parser("decompile", help="decompile a function to pseudo-C (radare2/objdump)")
+    sp.add_argument("binary")
+    sp.add_argument("--func", default="main", help="function to decompile (default main)")
+    sp.add_argument("-o", "--out", default=None, help="save the full output to this file")
 
     sp = sub.add_parser("triage", help="full RE triage of a binary")
     sp.add_argument("binary")
@@ -187,7 +194,7 @@ def main(argv=None):
 
     # commands that take a filesystem path as their positional argument
     if args.cmd in ("triage", "pwn", "offset", "rop", "libc", "heap", "solve",
-                    "patchelf", "seccomp", "auto", "flag"):
+                    "patchelf", "seccomp", "auto", "flag", "decompile"):
         target = args.binary
     elif args.cmd == "onegadget":
         target = args.libc
@@ -202,6 +209,8 @@ def main(argv=None):
                      off_len=args.off_len, after=args.after)
         elif args.cmd == "flag":
             cmd_flag(args.binary, fmt=args.fmt)
+        elif args.cmd == "decompile":
+            cmd_decompile(args.binary, func=args.func, out=args.out)
         elif args.cmd == "triage":
             cmd_triage(args.binary)
         elif args.cmd == "pwn":

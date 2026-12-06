@@ -2,6 +2,7 @@
 import os
 
 from .autopwn import cmd_auto
+from .decompile import cmd_decompile
 from .elf import HAVE_PWNTOOLS, load_binary
 from .heap import cmd_heap
 from .misc import cmd_flag
@@ -39,6 +40,7 @@ def tui():
 {C.BOLD}Choose an action for {C.CY}{binpath}{C.RST}{C.BOLD}:{C.RST}
   {C.G}a{C.RST}) Autopwn (one-shot: ret2win / system / rop)
   {C.G}f{C.RST}) Flag hunt (pull flag{{...}} from the file)
+  {C.G}d{C.RST}) Decompile a function (pseudo-C)
   {C.G}1{C.RST}) Full triage (checksec, imports, strings, win funcs, vuln guess)
   {C.G}2{C.RST}) Generate pwntools exploit skeleton
   {C.G}3{C.RST}) ROP gadgets + /bin/sh
@@ -61,6 +63,9 @@ def tui():
         elif choice == "f":
             fmt = input("  flag format/prefix (optional): ").strip() or None
             cmd_flag(binpath, fmt=fmt)
+        elif choice == "d":
+            fn = input("  function to decompile [main]: ").strip() or "main"
+            cmd_decompile(binpath, func=fn)
         elif choice == "1":
             cmd_triage(binpath)
         elif choice == "2":
