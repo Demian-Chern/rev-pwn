@@ -26,7 +26,7 @@
 
 | Команда | Что делает |
 |---|---|
-| `triage <bin>` | полный разбор бинаря + эвристический вектор атаки |
+| `triage <bin>` | полный разбор ELF + вектор атаки; **понимает и Windows PE (.exe)** |
 | `pwn <bin>` | скелет эксплойта (BOF / ret2win / ret2libc / fmtstr); `--auto-offset`, `--libc`, `--libc-leak` |
 | `offset <bin>` | авто-поиск оффсета переполнения (свой cyclic + gdb) |
 | `onegadget <libc>` | магические `execve("/bin/sh")` гаджеты + их constraints |
@@ -48,6 +48,8 @@
   win/backdoor-функций по именам, интересные строки (`/bin/sh`, `flag`, `%n`…),
   GOT/PLT, превью дизассемблера `main`/`vuln`, и **эвристическая подсказка**
   вектора атаки (BOF / format string / heap / ret2libc / ret2win).
+  Распознаёт и **Windows PE (.exe/.dll)**: Windows-checksec (ASLR / DEP / CFG /
+  High-Entropy из DllCharacteristics), арку, subsystem, подозрительные WinAPI.
 - **pwn** — генерит готовый скелет эксплойта под конкретный бинарь: уже
   проставлены митигации, найденные символы, `pop rdi`/`ret`, `system@plt`,
   win-функции, и выбрана подходящая заготовка тела. Переключатель local/GDB/REMOTE.
@@ -94,7 +96,8 @@ ctfkit/
   shell.py        обёртки над readelf/objdump/nm
   elf.py          загрузка ELF, символы, таблицы эвристик, pwntools-детект
   checksec.py     митигации (+ тихий вариант для кодогенерации)
-  triage.py       анализ + команда triage
+  triage.py       анализ ELF + команда triage (детект формата)
+  pe.py           разбор Windows PE (.exe) + PE-checksec
   rop.py          ROP-гаджеты, GOT/PLT + команда rop
   pwngen.py       шаблон и генератор эксплойта + команда pwn
   offset.py       авто-поиск BOF-оффсета (свой cyclic + gdb)
@@ -124,6 +127,10 @@ ctfkit triage ./chall
 pip install -e ".[full]"     # [full] = тянет pwntools
 ctfkit triage ./chall
 ```
+После `pip install` команда **`ctfkit` доступна из любой папки** (ставится лаунчер
+в `Scripts/` у Python). Если шелл её не находит — каталог `Scripts` (Windows) или
+`~/.local/bin` (Linux) не на `PATH`; добавь его, либо поставь изолированно через
+[pipx](https://pipx.pypa.io): `pipx install .` сам пропишет команду в `PATH`.
 
 **2. Без установки, прямо из папки:**
 ```bash
@@ -155,7 +162,10 @@ pip install ROPgadget ropper  # опционально, rop без pwntools
 ## Примеры
 
 ```bash
-python3 -m ctfkit triage ./chall
+ctfkit triage ./chall           # ELF — после pip install работает из любой папки
+```
+```bash
+ctfkit triage ./chall.exe       # Windows PE: checksec + WinAPI + строки
 ```
 ```bash
 python3 -m ctfkit pwn ./chall -o exploit.py --host ctf.example.com --port 1337

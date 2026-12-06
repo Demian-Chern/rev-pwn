@@ -61,6 +61,9 @@ class MiniELF:
         with open(path, "rb") as f:
             self.data = f.read()
         if self.data[:4] != b"\x7fELF":
+            if self.data[:2] == b"MZ":
+                raise ValueError("this is a Windows PE — use `ctfkit triage` "
+                                 "(exploit commands are ELF-only)")
             raise ValueError("Not an ELF file")
         self.ei_class = self.data[4]           # 1=32bit, 2=64bit
         self.ei_data = self.data[5]            # 1=LE, 2=BE

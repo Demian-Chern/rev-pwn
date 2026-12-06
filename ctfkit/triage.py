@@ -138,6 +138,12 @@ def decompile_preview(mini, local):
 
 
 def cmd_triage(path):
+    with open(path, "rb") as f:
+        magic = f.read(2)
+    if magic == b"MZ":                      # Windows PE (.exe/.dll)
+        from .pe import cmd_triage_pe
+        return cmd_triage_pe(path)
+
     pelf, mini = load_binary(path)
     hdr("Target")
     kv("File", path)
