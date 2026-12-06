@@ -64,8 +64,11 @@ def tui():
             fmt = input("  flag format/prefix (optional): ").strip() or None
             cmd_flag(binpath, fmt=fmt)
         elif choice == "d":
-            fn = input("  function to decompile [main]: ").strip() or "main"
-            cmd_decompile(binpath, func=fn)
+            fn = input("  function [main, or 'auto' to auto-pick]: ").strip() or "main"
+            if fn == "auto":
+                cmd_decompile(binpath, auto=True)
+            else:
+                cmd_decompile(binpath, func=fn)
         elif choice == "1":
             cmd_triage(binpath)
         elif choice == "2":

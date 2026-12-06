@@ -37,6 +37,83 @@ def choose_backend():
     return None
 
 
+# function names worth decompiling first on a rev task
+_INTERESTING = re.compile(
+    r"(check|verif|valid|auth|login|\bwin\b|flag|correct|pass|secret|decrypt|"
+    r"encrypt|compare|\bcmp\b|unlock|solv|backdoor|admin|\bkey\b|hidden|target)",
+    re.IGNORECASE)
+_GENERIC = ("sym.imp.", "loc.", "fcn.", "sub.", "sym._", "entry")
+
+
+def _parse_afl(text):
+    """Parse radare2 `afl` output -> [(addr, name)]."""
+    fns = []
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[0].startswith("0x"):
+            try:
+                addr = int(parts[0], 16)
+            except ValueError:
+                continue
+            fns.append((addr, parts[-1]))
+    return fns
+
+
+def _parse_objdump_syms(text):
+    """Parse `objdump -t` -> [(addr, name)] for function symbols."""
+    fns = []
+    for line in text.splitlines():
+        if " F " not in line:
+            continue
+        parts = line.split()
+        try:
+            addr = int(parts[0], 16)
+        except (ValueError, IndexError):
+            continue
+        if parts[-1]:
+            fns.append((addr, parts[-1]))
+    return fns
+
+
+def list_functions(binary):
+    """List (addr, name) functions via radare2 if present, else objdump -t."""
+    if have("r2") or have("radare2"):
+        exe = "r2" if have("r2") else "radare2"
+        return _parse_afl(run([exe, "-q", "-e", "scr.color=0",
+                               "-c", "aaa; afl", binary]))
+    if have("objdump"):
+        return _parse_objdump_syms(run(["objdump", "-t", binary]))
+    return []
+
+
+def rank_functions(fns):
+    """Named functions whose name looks interesting, then main (deduped)."""
+    def named(n):
+        return not any(n.startswith(p) for p in _GENERIC)
+    interesting = [f for f in fns if named(f[1]) and _INTERESTING.search(f[1])]
+    mains = [f for f in fns if f[1] in ("main", "sym.main", "dbg.main")]
+    out, seen = [], set()
+    for f in interesting + mains:
+        if f[1] not in seen:
+            seen.add(f[1])
+            out.append(f)
+    return out
+
+
+def pick_function(fns):
+    """Best single function to decompile automatically."""
+    ranked = rank_functions(fns)
+    if ranked:
+        return ranked[0][1]
+    for f in fns:
+        if f[1] in ("main", "sym.main"):
+            return f[1]
+    named = [f for f in fns if not any(f[1].startswith(p) for p in _GENERIC)]
+    if named:
+        return named[0][1]
+    return fns[0][1] if fns else "main"
+
+
 def build_r2_args(exe, binary, func, pdg=True):
     """The r2 command line for decompiling `func` (pure, for testing)."""
     cmd = f"aaa; {'pdg' if pdg else 'pdc'} @ {func}"
@@ -59,7 +136,22 @@ def decompile_objdump(binary, func):
     return "\n".join(line.strip() for line in m.group(1).splitlines())
 
 
-def cmd_decompile(binary, func="main", out=None):
+def cmd_funcs(binary):
+    hdr("functions")
+    fns = list_functions(binary)
+    if not fns:
+        bad("no functions (need radare2 or objdump, or binary is stripped)")
+        return
+    interesting = {name for _, name in rank_functions(fns)}
+    good(f"{len(fns)} functions ({len(interesting)} look interesting):")
+    for addr, name in sorted(fns, key=lambda x: x[0]):
+        mark = f"{C.Y}<--{C.RST}" if name in interesting else ""
+        tag = C.CY if name in interesting else C.DIM
+        print(f"  {C.GR}0x{addr:08x}{C.RST}  {tag}{name}{C.RST} {mark}")
+    info("decompile one:  ctfkit decompile " + binary + " --func <name>")
+
+
+def cmd_decompile(binary, func="main", out=None, auto=False):
     hdr("decompile")
     try:
         with open(binary, "rb") as f:
@@ -72,6 +164,15 @@ def cmd_decompile(binary, func="main", out=None):
         warn(f"looks {packer}-packed — the real code appears only after unpacking")
         if packer == "UPX":
             info(f"unpack first:  upx -d {binary}")
+
+    if auto:
+        fns = list_functions(binary)
+        if fns:
+            func = pick_function(fns)
+            good(f"auto-picked {C.BOLD}{func}{C.RST} "
+                 f"(of {len(fns)} functions)")
+        else:
+            warn("could not list functions; falling back to 'main'")
 
     backend = choose_backend()
     if backend is None:

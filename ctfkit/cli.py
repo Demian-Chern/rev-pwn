@@ -6,7 +6,7 @@ import textwrap
 
 from . import __version__
 from .autopwn import cmd_auto
-from .decompile import cmd_decompile
+from .decompile import cmd_decompile, cmd_funcs
 from .heap import cmd_heap
 from .misc import cmd_flag
 from .libc import cmd_libc
@@ -35,7 +35,8 @@ def build_parser():
               ctfkit auto ./chall                     # one-shot autopwn
               ctfkit auto ./chall --remote host:1337   # autopwn a remote
               ctfkit flag ./dump.bin                   # pull flag{...} from any file
-              ctfkit decompile ./chall --func main     # pseudo-C (radare2/objdump)
+              ctfkit decompile ./chall --auto          # auto-pick the key function
+              ctfkit funcs ./chall                     # list functions (marks interesting)
               ctfkit triage ./chall
               ctfkit pwn ./chall -o exploit.py --host ctf.io --port 1337
               ctfkit pwn ./chall --auto-offset        # run it, bake OFFSET in
@@ -76,7 +77,12 @@ def build_parser():
     sp = sub.add_parser("decompile", help="decompile a function to pseudo-C (radare2/objdump)")
     sp.add_argument("binary")
     sp.add_argument("--func", default="main", help="function to decompile (default main)")
+    sp.add_argument("--auto", action="store_true",
+                    help="auto-pick the most interesting function (check/win/flag/...)")
     sp.add_argument("-o", "--out", default=None, help="save the full output to this file")
+
+    sp = sub.add_parser("funcs", help="list functions (marks interesting ones)")
+    sp.add_argument("binary")
 
     sp = sub.add_parser("triage", help="full RE triage of a binary")
     sp.add_argument("binary")
@@ -194,7 +200,7 @@ def main(argv=None):
 
     # commands that take a filesystem path as their positional argument
     if args.cmd in ("triage", "pwn", "offset", "rop", "libc", "heap", "solve",
-                    "patchelf", "seccomp", "auto", "flag", "decompile"):
+                    "patchelf", "seccomp", "auto", "flag", "decompile", "funcs"):
         target = args.binary
     elif args.cmd == "onegadget":
         target = args.libc
@@ -210,7 +216,9 @@ def main(argv=None):
         elif args.cmd == "flag":
             cmd_flag(args.binary, fmt=args.fmt)
         elif args.cmd == "decompile":
-            cmd_decompile(args.binary, func=args.func, out=args.out)
+            cmd_decompile(args.binary, func=args.func, out=args.out, auto=args.auto)
+        elif args.cmd == "funcs":
+            cmd_funcs(args.binary)
         elif args.cmd == "triage":
             cmd_triage(args.binary)
         elif args.cmd == "pwn":

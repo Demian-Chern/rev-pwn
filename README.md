@@ -28,7 +28,8 @@
 |---|---|
 | `auto <bin>` | **автопвн в один вызов**: сам выбирает ret2win/system/rop, находит оффсет, запускает (локально/`--remote`), забирает флаг |
 | `flag <file>` | выдрать `flag{...}` из любого файла (strings + формат), file-type по magic |
-| `decompile <bin>` | псевдо-C функции через radare2 (`pdg`/`pdc`) или objdump; детект упаковщика |
+| `decompile <bin>` | псевдо-C функции (radare2/objdump); `--auto` сам находит ключевую функцию |
+| `funcs <bin>` | список функций с пометкой интересных (check/win/flag/...) |
 | `triage <bin>` | полный разбор ELF + вектор атаки; **понимает и Windows PE (.exe)** |
 | `pwn <bin>` | скелет эксплойта (BOF / ret2win / ret2libc / fmtstr); `--auto-offset`, `--libc`, `--libc-leak` |
 | `offset <bin>` | авто-поиск оффсета переполнения (свой cyclic + gdb) |
@@ -55,9 +56,10 @@
   Без pwntools — тоже отдаёт скелет.
 - **flag** — вытащить `flag{...}` (или `--format picoCTF`) из любого файла: strings
   + регэкс + определение типа по magic-байтам. Работает на ELF, PE, образах, дампах.
-- **decompile** — псевдо-C функции для средних rev-тасков: лучший доступный бэкенд
-  (radare2 `pdg`/`pdc`, иначе objdump-дизасм), плюс детект упаковщика (UPX…) с
-  подсказкой распаковать. `--func <имя>`, `-o out.c`.
+- **decompile / funcs** — псевдо-C функции для средних rev-тасков: лучший доступный
+  бэкенд (radare2 `pdg`/`pdc`, иначе objdump), детект упаковщика. `funcs` выводит
+  список функций и помечает интересные (check/win/flag/decrypt/…), а
+  `decompile --auto` сам выбирает ключевую функцию и декомпилит её.
 
 - **triage** — за один запуск: тип файла, `checksec` (RELRO/Canary/NX/PIE),
   опасные импорты (`gets`, `system`, `printf`, `malloc`/`free`…), поиск
