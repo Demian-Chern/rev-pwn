@@ -40,6 +40,25 @@ def test_strategy_pie_with_leak_is_ret2libc():
     assert A.choose_strategy(_sec(pie=True), [], ["gets", "printf"]) == "ret2libc"
 
 
+def test_runnable_order_win_first():
+    assert A.runnable_strategies(_sec(), [("win", 1)], ["gets"]) == \
+        ["ret2win", "rop-execve"]
+
+
+def test_runnable_includes_system():
+    assert A.runnable_strategies(_sec(), [("win", 1)], ["read", "system"]) == \
+        ["ret2win", "ret2system", "rop-execve"]
+
+
+def test_runnable_plain_overflow():
+    assert A.runnable_strategies(_sec(), [], ["gets"]) == ["rop-execve"]
+
+
+def test_runnable_empty_on_pie_or_no_overflow():
+    assert A.runnable_strategies(_sec(pie=True), [("win", 1)], ["gets"]) == []
+    assert A.runnable_strategies(_sec(canary=True), [], []) == []
+
+
 def test_parse_remote():
     assert A.parse_remote("ctf.io:1337") == ("ctf.io", 1337)
     assert A.parse_remote("10.0.0.1:9001") == ("10.0.0.1", 9001)
