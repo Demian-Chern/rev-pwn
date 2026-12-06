@@ -6,7 +6,9 @@ import textwrap
 
 from . import __version__
 from .autopwn import cmd_auto
+from .autorev import cmd_autorev
 from .decompile import cmd_decompile, cmd_funcs
+from .fmtstr import cmd_fmt
 from .heap import cmd_heap
 from .misc import cmd_flag
 from .libc import cmd_libc
@@ -19,6 +21,7 @@ from .rop import cmd_rop
 from .seccomp import cmd_seccomp
 from .shellcode import cmd_shellcode
 from .solve import cmd_solve
+from .report import cmd_report
 from .triage import cmd_triage
 from .tui import tui
 from .ui import bad
@@ -34,6 +37,9 @@ def build_parser():
         epilog=textwrap.dedent("""\
             examples:
               ctfkit auto ./chall                     # one-shot autopwn
+              ctfkit autorev ./chall                  # one-shot rev recon
+              ctfkit fmt ./chall --write 0x404018=0x401234   # format-string write
+              ctfkit report ./chall -o writeup.md     # draft a writeup
               ctfkit auto ./chall --remote host:1337   # autopwn a remote
               ctfkit flag ./dump.bin                   # pull flag{...} from any file
               ctfkit decompile ./chall --auto          # auto-pick the key function
@@ -75,6 +81,23 @@ def build_parser():
     sp.add_argument("binary")
     sp.add_argument("--format", default=None, dest="fmt",
                     help="flag prefix to prioritize, e.g. picoCTF")
+
+    sp = sub.add_parser("autorev", help="one-shot rev recon (triage+funcs+decompile+xref)")
+    sp.add_argument("binary")
+
+    sp = sub.add_parser("fmt", help="format-string autopwn (find offset, build write)")
+    sp.add_argument("binary")
+    sp.add_argument("--offset", type=int, default=None,
+                    help="format-string arg offset (auto-probed if omitted)")
+    sp.add_argument("--write", default=None, metavar="ADDR=VALUE",
+                    help="build a payload writing VALUE at ADDR (both hex)")
+    sp.add_argument("--remote", default=None, metavar="HOST:PORT")
+    sp.add_argument("--after", default=None, metavar="PROMPT",
+                    help="wait for this prompt before sending")
+
+    sp = sub.add_parser("report", help="draft a Markdown writeup of the binary")
+    sp.add_argument("binary")
+    sp.add_argument("-o", "--out", default="writeup.md", help="output path (default writeup.md)")
 
     sp = sub.add_parser("decompile", help="decompile a function to pseudo-C (radare2/objdump)")
     sp.add_argument("binary")
@@ -208,7 +231,7 @@ def main(argv=None):
     # commands that take a filesystem path as their positional argument
     if args.cmd in ("triage", "pwn", "offset", "rop", "libc", "heap", "solve",
                     "patchelf", "seccomp", "auto", "flag", "decompile", "funcs",
-                    "xref"):
+                    "xref", "autorev", "fmt", "report"):
         target = args.binary
     elif args.cmd == "onegadget":
         target = args.libc
@@ -229,6 +252,13 @@ def main(argv=None):
             cmd_funcs(args.binary)
         elif args.cmd == "xref":
             cmd_xref(args.binary, query=args.query)
+        elif args.cmd == "autorev":
+            cmd_autorev(args.binary)
+        elif args.cmd == "fmt":
+            cmd_fmt(args.binary, offset=args.offset, write=args.write,
+                    remote=args.remote, after=args.after)
+        elif args.cmd == "report":
+            cmd_report(args.binary, out=args.out)
         elif args.cmd == "triage":
             cmd_triage(args.binary)
         elif args.cmd == "pwn":

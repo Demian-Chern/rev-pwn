@@ -2,8 +2,10 @@
 import os
 
 from .autopwn import cmd_auto
+from .autorev import cmd_autorev
 from .decompile import cmd_decompile
 from .elf import HAVE_PWNTOOLS, load_binary
+from .report import cmd_report
 from .heap import cmd_heap
 from .misc import cmd_flag
 from .libc import cmd_libc
@@ -40,9 +42,11 @@ def tui():
         print(f"""
 {C.BOLD}Choose an action for {C.CY}{binpath}{C.RST}{C.BOLD}:{C.RST}
   {C.G}a{C.RST}) Autopwn (one-shot: ret2win / system / rop)
+  {C.G}r{C.RST}) Auto-rev recon (triage+funcs+decompile+xref)
   {C.G}f{C.RST}) Flag hunt (pull flag{{...}} from the file)
   {C.G}d{C.RST}) Decompile a function (pseudo-C)
   {C.G}x{C.RST}) String xrefs (who uses which string)
+  {C.G}w{C.RST}) Draft a writeup.md
   {C.G}1{C.RST}) Full triage (checksec, imports, strings, win funcs, vuln guess)
   {C.G}2{C.RST}) Generate pwntools exploit skeleton
   {C.G}3{C.RST}) ROP gadgets + /bin/sh
@@ -62,6 +66,11 @@ def tui():
             rem = input("  remote host:port (blank = local): ").strip() or None
             aft = input("  wait-for prompt before sending (optional): ").strip() or None
             cmd_auto(binpath, remote=rem, after=aft)
+        elif choice == "r":
+            cmd_autorev(binpath)
+        elif choice == "w":
+            out = input("  writeup file [writeup.md]: ").strip() or "writeup.md"
+            cmd_report(binpath, out=out)
         elif choice == "f":
             fmt = input("  flag format/prefix (optional): ").strip() or None
             cmd_flag(binpath, fmt=fmt)

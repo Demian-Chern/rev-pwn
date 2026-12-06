@@ -7,6 +7,9 @@ from ctfkit.cli import build_parser, main
 
 @pytest.mark.parametrize("argv,cmd", [
     (["auto", "b"], "auto"),
+    (["autorev", "b"], "autorev"),
+    (["fmt", "b"], "fmt"),
+    (["report", "b"], "report"),
     (["flag", "b"], "flag"),
     (["decompile", "b"], "decompile"),
     (["funcs", "b"], "funcs"),

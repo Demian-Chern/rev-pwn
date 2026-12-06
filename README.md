@@ -27,6 +27,9 @@
 | Команда | Что делает |
 |---|---|
 | `auto <bin>` | **автопвн в один вызов**: сам выбирает ret2win/system/rop, находит оффсет, запускает (локально/`--remote`), забирает флаг |
+| `autorev <bin>` | **rev-recon в один вызов**: triage → funcs → decompile --auto → xref |
+| `fmt <bin>` | format-string autopwn: авто-оффсет + `--write ADDR=VALUE` (GOT-overwrite) |
+| `report <bin>` | черновик `writeup.md` по найденному (инфа, митигации, стратегия) |
 | `flag <file>` | выдрать `flag{...}` из любого файла (strings + формат), file-type по magic |
 | `decompile <bin>` | псевдо-C функции (radare2/objdump); `--auto` сам находит ключевую функцию |
 | `funcs <bin>` | список функций с пометкой интересных (check/win/flag/...) |
@@ -65,6 +68,12 @@
   и подсвечивает строки, которые дёргает проверочная функция или которые похожи
   на флаг — часто это и есть пароль из `strcmp(input, "...")`. Без radare2 —
   фоллбэк на флаг-строки.
+- **autorev** — весь rev-recon одной командой: `triage → funcs → decompile --auto
+  → xref` со сводкой, как `auto` для pwn.
+- **fmt** — format-string autopwn: сам пробит оффсет формата (`%p`-проба) и строит
+  `fmtstr_payload` для записи по адресу (`--write 0x<got>=0x<target>`).
+- **report** — черновик `writeup.md` под портфолио: инфа о бинаре, митигации,
+  опасные импорты, win-функции, выбранная стратегия. Остаётся дописать анализ.
 
 - **triage** — за один запуск: тип файла, `checksec` (RELRO/Canary/NX/PIE),
   опасные импорты (`gets`, `system`, `printf`, `malloc`/`free`…), поиск
@@ -120,6 +129,9 @@ ctfkit/
   elf.py          загрузка ELF, символы, таблицы эвристик, pwntools-детект
   checksec.py     митигации (+ тихий вариант для кодогенерации)
   autopwn.py      автопвн-оркестратор (ret2win/system/rop) + команда auto
+  autorev.py      rev-recon в один вызов (autorev)
+  fmtstr.py       format-string autopwn (команда fmt)
+  report.py       черновик writeup.md (команда report)
   decompile.py    псевдо-C (radare2/objdump) + функции + детект упаковщика
   xref.py         xref к строкам (radare2) + извлечение констант
   misc.py         flag-экстрактор + определение типа файла
